@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Engagement — February vs March</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #378ADD;
+    --teal: #1D9E75;
+    --amber: #BA7517;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --amber-bg: #FAEEDA;
+    --teal-bg: #E1F5EE;
+    --blue-bg: #E6F1FB;
+    --text: #1a1a18;
+    --text-muted: #6b6b66;
+    --border: #e0dfd8;
+    --surface: #f7f6f2;
+    --white: #ffffff;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #f4f3ef;
+    color: var(--text);
+    padding: 2rem;
+    min-height: 100vh;
+  }
+
+  .page { max-width: 1000px; margin: 0 auto; }
+
+  header { margin-bottom: 2rem; }
+  header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  header p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+  .metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .metric { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; }
+  .metric-label { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .metric-val { font-size: 28px; font-weight: 600; }
+  .metric-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .red { color: var(--red); }
+  .amber { color: var(--amber); }
+  .blue { color: var(--blue); }
+
+  .chart-section { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .chart-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+  .chart-title { font-size: 14px; font-weight: 600; }
+  .chart-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .download-btn { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.15s; white-space: nowrap; }
+  .download-btn:hover { background: var(--white); color: var(--text); border-color: #bbb; }
+  .download-btn svg { width: 13px; height: 13px; }
+
+  .legend { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+  .legend-sq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  .chart-wrap { position: relative; width: 100%; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .tab { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 5px 13px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; background: var(--surface); color: var(--text-muted); transition: all 0.15s; }
+  .tab.active { background: #E6F1FB; color: #185FA5; border-color: #B5D4F4; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 7px 10px; font-weight: 600; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  td { padding: 7px 10px; border-bottom: 1px solid #f0efe9; }
+  tr:hover td { background: var(--surface); }
+  tr:last-child td { border-bottom: none; }
+
+  .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-teal { background: var(--teal-bg); color: #0F6E56; }
+
+  .note { font-size: 11px; color: var(--text-muted); margin-top: 1rem; padding: 10px 12px; background: var(--surface); border-radius: 7px; border-left: 3px solid var(--border); line-height: 1.6; }
+
+  .hidden { display: none; }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .download-btn { display: none; }
+    .tabs { display: none; }
+    #tab-zero, #tab-declining, #tab-persistent { display: block !important; margin-bottom: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Student Engagement Analysis — February vs March</h1>
+    <p>Coastal Plains High School · Edgenuity Activity Completion · 190 students</p>
+  </header>
+
+  <div class="metric-row">
+    <div class="metric">
+      <div class="metric-label">Total students</div>
+      <div class="metric-val blue">190</div>
+      <div class="metric-sub">across both months</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Went to zero (March)</div>
+      <div class="metric-val red">29</div>
+      <div class="metric-sub">had February activity</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Persistently low</div>
+      <div class="metric-val amber">99</div>
+      <div class="metric-sub">below 10 both months</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Declining</div>
+      <div class="metric-val red">19</div>
+      <div class="metric-sub">≥10 Feb → &lt;10 March</div>
+    </div>
+  </div>
+
+  <!-- Chart 1: Distribution -->
+  <div class="chart-section">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Activity distribution — February vs March</div>
+        <div class="chart-sub">Number of students in each completion bucket</div>
+      </div>
+      <button class="download-btn" onclick="downloadChart('distChart','distribution_feb_march')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v9M5 8l3 3 3-3M2 13h12"/></svg>
+        Download PNG
+      </button>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-sq" style="background:#378ADD;"></span>February</div>
+      <div class="legend-item"><span class="legend-sq" style="background:#1D9E75;"></span>March</div>
+    </div>
+    <div class="chart-wrap" style="height:280px;">
+      <canvas id="distChart"></canvas>
+    </div>
+    <div class="note">Threshold: &lt;10 activities/month = low engagement. Feb class mean: 12.3 · March class mean: 11.7</div>
+  </div>
+
+  <!-- Chart 2: Tier breakdown -->
+  <div class="chart-section">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Students by engagement tier</div>
+        <div class="chart-sub">Categorical breakdown across both months</div>
+      </div>
+      <button class="download-btn" onclick="downloadChart('tierChart','engagement_tiers')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v9M5 8l3 3 3-3M2 13h12"/></svg>
+        Download PNG
+      </button>
+    </div>
+    <div class="chart-wrap" style="height:260px;">
+      <canvas id="tierChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Tables -->
+  <div class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title">Underperformer detail</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('zero')">Went to zero (29)</button>
+      <button class="tab" onclick="showTab('declining')">Declining (19)</button>
+      <button class="tab" onclick="showTab('persistent')">Persistently low — top concern (30)</button>
+    </div>
+
+    <div id="tab-zero">
+      <table>
+        <thead><tr><th>Student</th><th>Feb activities</th><th>March activities</th><th>Feb avg score</th><th>Status</th></tr></thead>
+        <tbody id="zero-body"></tbody>
+      </table>
+    </div>
+    <div id="tab-declining" class="hidden">
+      <table>
+        <thead><tr><th>Student</th><th>Feb activities</th><th>March activities</th><th>Change</th><th>Feb avg score</th></tr></thead>
+        <tbody id="declining-body"></tbody>
+      </table>
+    </div>
+    <div id="tab-persistent" class="hidden">
+      <p style="font-size:12px;color:#6b6b66;margin-bottom:8px;">Bottom 30 by March activity — low both months, critically low March.</p>
+      <table>
+        <thead><tr><th>Student</th><th>Feb activities</th><th>March activities</th><th>Change</th><th>Feb avg score</th></tr></thead>
+        <tbody id="persistent-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Data ────────────────────────────────────────────────────────────────
+const zeroData = [
+  ["Fowler, Dylan",32,0,89.8],["Simpson, Rikaiah",17,0,91.6],["GARCIA, JAZMIN",15,0,87.6],
+  ["Mungin, Atravious",13,0,86.2],["Stephens, Terry",13,0,89.7],["RICHARDSON, JORDAN",12,0,84.5],
+  ["Beckham, Channen",9,0,91.1],["Brock, Mason",9,0,92.9],["Brown, Ronald",8,0,90.6],
+  ["Gomez, Rosa",6,0,98.3],["Brown, Rainey",6,0,85.7],["Teston, Brandon",6,0,91.0],
+  ["Terrazas Montoya, Alan",6,0,91.0],["Myers, Elizabeth",4,0,92.5],["Hernandez Rosado, Luis",4,0,89.5],
+  ["DeJesus-Visiconti, Edwin",3,0,90.0],["Johnson, Ra'Kay",3,0,80.0],["Dixon, Cody",3,0,76.7],
+  ["Tomas Pacheco, Derlin",3,0,94.7],["Morris, Nateshon",2,0,100.0],["Rhett, Micah",2,0,85.0],
+  ["Ortiz Rincon, Kevin",2,0,90.0],["Ogle, Alyssa",2,0,86.0],["JONES, LILLIE",1,0,80.0],
+  ["Carpenter, Anthony",1,0,90.0],["Martinez, Kimberly",1,0,80.0],["Manor, Alexis",1,0,80.0],
+  ["Strickland, Matthew",1,0,100.0],["Warner, William",1,0,76.0]
+];
+const decliningData = [
+  ["GARCIA, JAZMIN",15,0,-15,87.6],["Fowler, Dylan",32,0,-32,89.8],["Stephens, Terry",13,0,-13,89.7],
+  ["Mungin, Atravious",13,0,-13,86.2],["RICHARDSON, JORDAN",12,0,-12,84.5],["Simpson, Rikaiah",17,0,-17,91.6],
+  ["Viera, Alexis",13,1,-12,88.9],["Angle, Valerie",11,2,-9,91.3],["Herrington, Justin",13,2,-11,90.5],
+  ["Florence, Aereal",13,2,-11,88.5],["Edaburn, Austin",12,2,-10,78.8],["Cordova-Quintana, Isaac",10,4,-6,87.0],
+  ["James, Ayana",16,4,-12,88.8],["Temaj-Mazariegos, Samuel",11,5,-6,94.2],["Thomas, Serenity",13,5,-8,91.7],
+  ["Moore, La'Terrius",12,6,-6,95.5],["Gainey, Maurice",22,6,-16,91.2],["Patterson, Jeilyn",37,8,-29,87.9],
+  ["Carter, Quincy",11,9,-2,92.2]
+];
+const persistentData = [
+  ["Baker, Alaysha",8,1,-7,90.0],["Murphy, Rhenika",9,1,-8,83.3],["Nipper, Brock",6,1,-5,80.3],
+  ["Rios, Axel",8,2,-6,86.2],["Stephens, Kyrese",6,2,-4,84.3],["Murray, London",8,3,-5,94.2],
+  ["Wiggins, Kara",8,3,-5,95.5],["Thompson, Caroline",6,3,-3,96.7],["Price, Dakota",9,3,-6,89.8],
+  ["Reynolds, Amari",5,3,-2,78.4],["Cropps, Jerimyah",8,5,-3,82.2],["Salmon, Jahmeil",6,5,-1,88.3],
+  ["Thomas, B'Nai",9,5,-4,86.9],["Rosevelt, Sh'elah",7,4,-3,86.3],["Williams, Aaliyah",8,4,-4,85.8],
+  ["Johnson-Thomas, Aaliyah",3,3,0,87.3],["Silva-Lopez, David",7,8,1,83.7],["Skaggs, Justin",7,8,1,82.9],
+  ["Dejesus-Visiconti, Reyna",8,9,1,82.5],["Dyer, Cauree",2,9,7,87.0],
+  ["Prevatt, Stephen",4,8,4,79.5],["Flanders, Zemirah",4,2,-2,82.5],["Henry, Amare'",4,2,-2,95.0],
+  ["Reed, Jacob",4,3,-1,82.5],["Pitre, Sophia",4,3,-1,82.5],["Whittington, Jayci",6,4,-2,92.0],
+  ["Mendez-Lopez, Alexandre",2,1,-1,85.0],["Holmes, Jimini",3,1,-2,76.0],
+  ["Cordova-Guzman, Cristian",2,1,-1,95.0],["Calderon-Ortiz, Yoseph",1,3,2,80.0]
+];
+
+// ── Tables ──────────────────────────────────────────────────────────────
+function populateTables() {
+  const zb = document.getElementById('zero-body');
+  zeroData.forEach(([name,feb,mar,score]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${name}</td><td>${feb}</td><td style="color:#A32D2D;font-weight:600;">${mar}</td><td>${score.toFixed(1)}</td><td><span class="badge badge-red">No activity</span></td>`;
+    zb.appendChild(tr);
+  });
+  const db = document.getElementById('declining-body');
+  decliningData.forEach(([name,feb,mar,change,score]) => {
+    const tr = document.createElement('tr');
+    const bclass = change <= -15 ? 'badge-red' : change <= -5 ? 'badge-amber' : 'badge-teal';
+    tr.innerHTML = `<td>${name}</td><td>${feb}</td><td>${mar}</td><td><span class="badge ${bclass}">${change}</span></td><td>${score.toFixed(1)}</td>`;
+    db.appendChild(tr);
+  });
+  const pb = document.getElementById('persistent-body');
+  persistentData.forEach(([name,feb,mar,change,score]) => {
+    const tr = document.createElement('tr');
+    const bclass = change < 0 ? 'badge-amber' : 'badge-teal';
+    tr.innerHTML = `<td>${name}</td><td>${feb}</td><td>${mar}</td><td><span class="badge ${bclass}">${change >= 0 ? '+' : ''}${change}</span></td><td>${score.toFixed(1)}</td>`;
+    pb.appendChild(tr);
+  });
+}
+
+function showTab(id) {
+  ['zero','declining','persistent'].forEach(t => {
+    const el = document.getElementById('tab-'+t);
+    el.classList.toggle('hidden', t !== id);
+  });
+  document.querySelectorAll('.tab').forEach((btn,i) => {
+    btn.classList.toggle('active', ['zero','declining','persistent'][i] === id);
+  });
+}
+
+// ── Charts ───────────────────────────────────────────────────────────────
+const bucketLabels = ['0','1–3','4–6','7–9','10–14','15–24','25+'];
+function bucket(n) {
+  if(n===0) return 0; if(n<=3) return 1; if(n<=6) return 2;
+  if(n<=9) return 3; if(n<=14) return 4; if(n<=24) return 5; return 6;
+}
+const allFeb = [11,8,2,39,3,9,3,9,3,5,1,9,9,26,50,17,1,0,0,2,0,0,0,0,1,2,28,42,31,8,0,24,21,7,4,2,14,8,3,37,3,0,0,12,3,45,2,32,42,0,0,3,8,14,39,4,29,57,13,15,37,22,0,0,6,14,29,29,9,22,15,4,4,0,13,11,16,3,3,3,0,15,3,0,5,5,0,0,6,22,37,0,13,10,0,4,4,0,24,0,0,0,0,1,0,1,0,0,0,12,0,12,59,15,8,2,0,13,0,0,13,0,0,0,6,3,0,0,0,0,0,0,0,0,0,2,4,37,23,2,17,8,0,57,0,7,0,0,23,7,30,17,1,13,0,3,0,0,13,2,21,1,11,0,0,0,6,17,6,0,0,20,3,0,0,0,16,13,0,3,3,38,23,0,8,3,1,17,3,3];
+const allMar = [2,1,8,29,9,0,10,0,39,19,0,61,52,21,24,22,0,20,20,6,2,0,6,0,0,1,28,0,24,0,5,19,0,0,25,13,0,35,0,0,23,0,0,8,0,27,11,0,24,14,0,14,10,0,31,25,0,0,13,13,0,50,0,0,18,21,0,0,12,35,38,3,2,1,4,0,0,9,0,0,0,11,0,0,0,0,7,1,0,22,35,3,15,12,1,10,10,0,23,2,1,1,6,5,0,0,16,13,21,0,13,0,45,13,0,6,14,0,16,0,12,13,0,5,0,2,9,0,0,1,6,0,0,0,25,0,5,32,0,0,0,4,0,33,0,26,0,0,24,8,24,18,13,5,21,3,1,14,0,0,0,16,1,0,0,5,0,14,0,15,10,0,12,3,0,0,0,0,1,3,32,0,24,1,0,0,0,1,0,8];
+const febCounts = [0,0,0,0,0,0,0];
+const marCounts = [0,0,0,0,0,0,0];
+allFeb.forEach(v => febCounts[bucket(v)]++);
+allMar.forEach(v => marCounts[bucket(v)]++);
+
+const dataLabelPlugin = {
+  id: 'customDatalabels',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach((dataset, i) => {
+      const meta = chart.getDatasetMeta(i);
+      if (meta.hidden) return;
+      meta.data.forEach((bar, index) => {
+        const value = dataset.data[index];
+        if (!value) return;
+        ctx.save();
+        ctx.fillStyle = '#1a1a18';
+        ctx.font = '500 11px DM Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const isHorizontal = chart.config.options.indexAxis === 'y';
+        if (isHorizontal) {
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(value, bar.x + 5, bar.y);
+        } else {
+          ctx.fillText(value, bar.x, bar.y - 3);
+        }
+        ctx.restore();
+      });
+    });
+  }
+};
+
+Chart.register(dataLabelPlugin);
+
+const distChart = new Chart(document.getElementById('distChart'), {
+  type: 'bar',
+  data: {
+    labels: bucketLabels,
+    datasets: [
+      { label: 'February', data: febCounts, backgroundColor: '#378ADD', borderRadius: 4, borderSkipped: false },
+      { label: 'March', data: marCounts, backgroundColor: '#1D9E75', borderRadius: 4, borderSkipped: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    layout: { padding: { top: 22 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          title: (items) => `${items[0].label} activities`,
+          label: (item) => ` ${item.dataset.label}: ${item.raw} students`
+        }
+      }
+    },
+    scales: {
+      x: {
+        title: { display: true, text: 'Activities completed', font: { size: 11, family: 'DM Sans' }, color: '#6b6b66' },
+        ticks: { autoSkip: false, font: { size: 11 } },
+        grid: { display: false }
+      },
+      y: {
+        title: { display: true, text: 'Students', font: { size: 11, family: 'DM Sans' }, color: '#6b6b66' },
+        beginAtZero: true,
+        ticks: { font: { size: 11 } }
+      }
+    }
+  }
+});
+
+const tierChart = new Chart(document.getElementById('tierChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Zero in Feb','Zero in March','Persistently low\n(<10 both months)','Declining\n(≥10→<10)','Improving','Consistently high\n(≥10 both months)'],
+    datasets: [{
+      data: [41, 29, 99, 19, 35, 57],
+      backgroundColor: ['#E24B4A','#E24B4A','#EF9F27','#EF9F27','#5DCAA5','#378ADD'],
+      borderRadius: 4,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    layout: { padding: { right: 40 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (item) => ` ${item.raw} students` } }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        title: { display: true, text: 'Number of students', font: { size: 11, family: 'DM Sans' }, color: '#6b6b66' },
+        ticks: { font: { size: 11 } }
+      },
+      y: { ticks: { font: { size: 11 }, autoSkip: false } }
+    }
+  }
+});
+
+// ── Download ──────────────────────────────────────────────────────────────
+function downloadChart(canvasId, filename) {
+  const canvas = document.getElementById(canvasId);
+  const offscreen = document.createElement('canvas');
+  offscreen.width = canvas.width;
+  offscreen.height = canvas.height;
+  const ctx = offscreen.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+  ctx.drawImage(canvas, 0, 0);
+  const link = document.createElement('a');
+  link.download = filename + '.png';
+  link.href = offscreen.toDataURL('image/png');
+  link.click();
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────
+populateTables();
+</script>
+</body>
+</html>
